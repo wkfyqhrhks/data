@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>올인원 콘텐츠 & 데이터 연구소 - 교육용 CSV 분석기</title>
+    <style>
+        /* ==========================================================================
+           [디자인 시스템 & 기본 스타일]
+           넷플릭스 전용과 일반 공공/설문 CSV 모두에 어울리는 모던 데이터 연구소 테마
+           ========================================================================== */
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #273549;
+            --bg-input: #0f172a;
+            --brand-primary: #6366f1;
+            --brand-primary-hover: #4f46e5;
+            --brand-netflix: #e50914;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #334155;
+            --accent-blue: #38bdf8;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-purple: #a855f7;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+        }
+
+        /* 넷플릭스 CSV 감지 시 포인트 컬러 자동 전환 */
+        body.netflix-theme {
+            --brand-primary: #e50914;
+            --brand-primary-hover: #f40612;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', '맑은 고딕', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--brand-primary); }
+
+        /* 헤더 영역 */
+        header {
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.16) 0%, rgba(15, 23, 42, 0.96) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.15rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        body.netflix-theme header {
+            background: linear-gradient(180deg, rgba(229, 9, 20, 0.18) 0%, rgba(15, 23, 42, 0.96) 100%);
+        }
+
+        .header-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .brand-logo {
+            background: var(--brand-primary);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 1.15rem;
+            padding: 0.3rem 0.7rem;
+            border-radius: 8px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+            transition: background-color 0.3s;
+        }
+
+        body.netflix-theme .brand-logo {
+            background: transparent;
+            color: var(--brand-netflix);
+            font-size: 1.7rem;
+            padding: 0;
+            box-shadow: none;
+            letter-spacing: 1.5px;
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .badge-mode {
+            font-size: 0.78rem;
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+        }
+
+        .badge-mode.universal {
+            background: rgba(168, 85, 247, 0.16);
+            color: #d8b4fe;
+            border-color: rgba(168, 85, 247, 0.45);
+        }
+
+        .badge-mode.real-data {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-emerald);
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            align-items: center;
+        }
+
+        /* 버튼 스타일 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.6rem 1.05rem;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary {
+            background-color: var(--brand-primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        .btn-primary:hover { background-color: var(--brand-primary-hover); }
+
+        .btn-secondary {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        .btn-secondary:hover { background-color: var(--bg-card-hover); }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--text-secondary);
+            border-color: var(--border-color);
+        }
+        .btn-outline:hover {
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+
+        .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.82rem; }
+
+        /* 메인 컨테이너 */
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.75rem 2rem 4rem;
+        }
+
+        /* 파일 업로드 드롭존 배너 */
+        .upload-banner {
+            background: linear-gradient(135deg, #1e293b 0%, #162032 100%);
+            border: 2px dashed #475569;
+            border-radius: var(--radius-lg);
+            padding: 1.4rem 1.85rem;
+            margin-bottom: 1.75rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.25rem;
+            transition: all 0.25s ease;
+        }
+
+        .upload-banner.dragover {
+            border-color: var(--brand-primary);
+            background: rgba(99, 102, 241, 0.12);
+        }
+
+        .upload-info h2 {
+            font-size: 1.12rem;
+            margin-bottom: 0.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .upload-info p {
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+        }
+
+        .sample-switch-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        /* KPI 통계 요약 카드 */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .kpi-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.3rem 1.45rem;
+            box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--brand-primary);
+        }
+        .kpi-card.blue::before { background: var(--accent-blue); }
+        .kpi-card.emerald::before { background: var(--accent-emerald); }
+        .kpi-card.purple::before { background: var(--accent-purple); }
+
+        .kpi-label {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+        }
+
+        .kpi-value {
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.35rem;
+        }
+
+        /* 필터 컨트롤 바 */
+        .filter-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.75rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.45rem;
+        }
+
+        .form-control {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.62rem 0.85rem;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus { border-color: var(--brand-primary); }
+
+        .type-btn-group {
+            display: flex;
+            background: var(--bg-input);
+            padding: 0.25rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .type-btn {
+            flex: 1;
+            padding: 0.42rem 0.5rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.84rem;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .type-btn.active {
+            background: var(--brand-primary);
+            color: white;
+        }
+
+        /* 탭 내비게이션 */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1.75rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            font-weight: 700;
+            padding: 0.75rem 1.25rem;
+            cursor: pointer;
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            position: relative;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.03); }
+
+        .tab-btn.active {
+            color: var(--text-primary);
+            background: var(--bg-card);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px; left: 0; right: 0; height: 3px;
+            background: var(--brand-primary);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 차트 그리드 및 카드 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.75rem;
+        }
+
+        @media (max-width: 600px) {
+            .charts-grid { grid-template-columns: 1fr; }
+            header, main { padding-left: 1rem; padding-right: 1rem; }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .card-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-container {
+            min-height: 290px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* 가로 막대그래프 */
+        .bar-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .bar-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .bar-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 12px;
+            background-color: var(--bg-input);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* SVG 원형(도넛) 그래프 */
+        .pie-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 1.75rem;
+            padding: 0.5rem 0;
+        }
+
+        .pie-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            min-width: 185px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* 세로 막대그래프 */
+        .year-chart-scroll {
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+
+        .year-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            height: 240px;
+            padding-top: 28px;
+            min-width: 580px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .year-col {
+            flex: 1;
+            min-width: 38px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .year-bar-val {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .year-bar-stick {
+            width: 68%;
+            max-width: 30px;
+            background: linear-gradient(180deg, var(--brand-primary) 0%, #312e81 100%);
+            border-radius: 6px 6px 0 0;
+            transition: height 0.4s ease;
+            min-height: 4px;
+        }
+
+        body.netflix-theme .year-bar-stick {
+            background: linear-gradient(180deg, #e50914 0%, #8b0000 100%);
+        }
+
+        .year-label {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            max-width: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 데이터 표 스타일 */
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.87rem;
+            text-align: left;
+        }
+
+        th {
+            background-color: #162032;
+            color: var(--text-secondary);
+            font-weight: 700;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            vertical-align: top;
+        }
+
+        tr:hover td { background-color: rgba(255, 255, 255, 0.02); }
+
+        .tag {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .tag-movie { background: rgba(229, 9, 20, 0.18); color: #ff6b72; }
+        .tag-tv { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+        .tag-rating { background: #334155; color: #e2e8f0; }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1.25rem;
+        }
+
+        /* 추천 결과 카드 그리드 */
+        .rec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        .rec-card {
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.85rem;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .rec-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--brand-primary);
+        }
+
+        .rec-title { font-size: 1.05rem; font-weight: 700; margin: 0.4rem 0; }
+        .rec-desc {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* 수치형 열 통계 요약 박스 (범용 모드용) */
+        .num-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat-mini-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+        }
+
+        /* 토스트 알림 */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .toast {
+            background: #1e293b;
+            color: #fff;
+            border-left: 4px solid var(--accent-emerald);
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.9rem 1.25rem;
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            font-size: 0.88rem;
+            font-weight: 600;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .edu-box {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.25rem;
+            margin-top: 1.5rem;
+            font-size: 0.88rem;
+            color: #e2e8f0;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="netflix-theme">
+
+    <!-- 상단 헤더 -->
+    <header>
+        <div class="header-container">
+            <div class="brand">
+                <span id="brandLogo" class="brand-logo">NETFLIX</span>
+                <span id="brandTitle" class="brand-title">콘텐츠 데이터 연구소</span>
+                <span id="dataModeBadge" class="badge-mode">체험용 샘플 데이터</span>
+            </div>
+            <div class="header-actions">
+                <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
+                <button class="btn btn-primary" onclick="document.getElementById('csvFileInput').click()">
+                    📂 CSV 파일 불러오기
+                </button>
+                <button class="btn btn-secondary" onclick="exportSummaryReport()">
+                    💾 분석 리포트 저장
+                </button>
+                <button class="btn btn-outline" onclick="resetAllFilters()">
+                    🔄 필터 초기화
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- CSV 파일 드래그 앤 드롭 업로드 배너 -->
+        <section id="dropZone" class="upload-banner">
+            <div class="upload-info">
+                <h2>📊 어떤 CSV 데이터든 불러와서 직접 분석해 보세요!</h2>
+                <p id="fileStatusText">
+                    <code>netflix_titles.csv</code>를 넣으면 넷플릭스 전용 분석 모드로, 일반 설문·공공데이터 CSV를 넣으면 <strong>범용 데이터 분석 모드</strong>로 자동 전환됩니다.
+                </p>
+            </div>
+            <div class="sample-switch-group">
+                <button class="btn btn-secondary btn-sm" onclick="loadNetflixSample(true)">
+                    🎬 넷플릭스 샘플
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="loadGeneralSample(true)">
+                    🏫 학생 설문 샘플 (범용 CSV 예시)
+                </button>
+            </div>
+        </section>
+
+        <!-- 핵심 통계 KPI 카드 (모드에 따라 자동 갱신) -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label" id="kpi1Label">필터링된 전체 데이터</div>
+                <div class="kpi-value" id="kpi1Val">0</div>
+                <div class="kpi-sub" id="kpi1Sub">전체 대비 100%</div>
+            </div>
+            <div class="kpi-card blue">
+                <div class="kpi-label" id="kpi2Label">영화 (Movie)</div>
+                <div class="kpi-value" id="kpi2Val">0</div>
+                <div class="kpi-sub" id="kpi2Sub">비율 0%</div>
+            </div>
+            <div class="kpi-card emerald">
+                <div class="kpi-label" id="kpi3Label">TV 프로그램 (TV Show)</div>
+                <div class="kpi-value" id="kpi3Val">0</div>
+                <div class="kpi-sub" id="kpi3Sub">비율 0%</div>
+            </div>
+            <div class="kpi-card purple">
+                <div class="kpi-label" id="kpi4Label">최다 제작 국가 / 대표 장르</div>
+                <div class="kpi-value" id="kpi4Val" style="font-size: 1.35rem; padding-top: 0.35rem;">-</div>
+                <div class="kpi-sub" id="kpi4Sub">-</div>
+            </div>
+        </section>
+
+        <!-- [모드 A] 넷플릭스 전용 필터 패널 -->
+        <section id="netflixFilterPanel" class="filter-panel">
+            <div class="form-group">
+                <label>콘텐츠 유형 선택</label>
+                <div class="type-btn-group">
+                    <button class="type-btn active" data-type="ALL" onclick="setTypeFilter('ALL')">전체</button>
+                    <button class="type-btn" data-type="Movie" onclick="setTypeFilter('Movie')">영화</button>
+                    <button class="type-btn" data-type="TV Show" onclick="setTypeFilter('TV Show')">TV 프로그램</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="genreSelect">장르(Listed In) 선택</label>
+                <select id="genreSelect" class="form-control" onchange="applyFilters()">
+                    <option value="ALL">전체 장르</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="countrySelect">제작 국가(Country) 선택</label>
+                <select id="countrySelect" class="form-control" onchange="applyFilters()">
+                    <option value="ALL">전체 국가</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="yearSelect">공개 연도(Release Year)</label>
+                <select id="yearSelect" class="form-control" onchange="applyFilters()">
+                    <option value="ALL">전체 연도</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="searchInput">제목 · 감독 · 출연진 검색</label>
+                <input type="text" id="searchInput" class="form-control" placeholder="예: Squid Game, Korea..." oninput="applyFilters()">
+            </div>
+        </section>
+
+        <!-- [모드 B] 범용 CSV 전용 동적 필터 패널 -->
+        <section id="universalFilterPanel" class="filter-panel hidden">
+            <div class="form-group">
+                <label for="uniFilterCol">필터 기준 열(Column) 선택</label>
+                <select id="uniFilterCol" class="form-control" onchange="updateUniversalFilterValues()">
+                    <option value="ALL">필터 사용 안 함</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="uniFilterVal">세부 항목 선택</label>
+                <select id="uniFilterVal" class="form-control" onchange="applyFilters()">
+                    <option value="ALL">전체 항목</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="uniSearchInput">전체 열 키워드 검색</label>
+                <input type="text" id="uniSearchInput" class="form-control" placeholder="표 안의 어떤 단어든 검색..." oninput="applyFilters()">
+            </div>
+        </section>
+
+        <!-- 기능별 탭 내비게이션 -->
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="switchTab('dashboard', this)">📈 시각적 데이터 분석 (그래프)</button>
+            <button class="tab-btn" onclick="switchTab('table', this)">📋 전체 데이터 표 탐색</button>
+            <button id="recTabBtn" class="tab-btn" onclick="switchTab('recommend', this)">🎯 조건별 콘텐츠 추천기</button>
+        </nav>
+
+        <!-- [탭 1] 시각적 데이터 분석 대시보드 -->
+        <div id="tab-dashboard" class="tab-panel active">
+            <!-- 넷플릭스 모드 차트 -->
+            <div id="netflixChartsWrapper">
+                <div class="charts-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">🎭 장르별 콘텐츠 수 TOP 8</h3>
+                            <div class="type-btn-group" style="width: 140px;">
+                                <button id="genreChartBarBtn" class="type-btn active" onclick="toggleChartMode('genre', 'bar')">막대</button>
+                                <button id="genreChartPieBtn" class="type-btn" onclick="toggleChartMode('genre', 'pie')">원형</button>
+                            </div>
+                        </div>
+                        <div id="genreChartArea" class="chart-container"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">🌍 국가별 콘텐츠 수 TOP 8</h3>
+                            <div class="type-btn-group" style="width: 140px;">
+                                <button id="countryChartBarBtn" class="type-btn active" onclick="toggleChartMode('country', 'bar')">막대</button>
+                                <button id="countryChartPieBtn" class="type-btn" onclick="toggleChartMode('country', 'pie')">원형</button>
+                            </div>
+                        </div>
+                        <div id="countryChartArea" class="chart-container"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📅 연도별 콘텐츠 출시 추이 (최근 15개 연도)</h3>
+                    </div>
+                    <div class="year-chart-scroll">
+                        <div id="yearChartArea" class="year-bars"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 범용 CSV 모드 차트 -->
+            <div id="universalChartsWrapper" class="hidden">
+                <div class="charts-grid">
+                    <!-- 범용 차트 1: 범주형 빈도 분석 -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                                <h3 class="card-title">📊 항목별 빈도 분석:</h3>
+                                <select id="uniChart1Col" class="form-control" style="width:auto; padding:0.35rem 0.7rem;" onchange="renderUniversalCharts()"></select>
+                            </div>
+                            <div class="type-btn-group" style="width: 130px;">
+                                <button id="uni1BarBtn" class="type-btn active" onclick="toggleChartMode('uni1', 'bar')">막대</button>
+                                <button id="uni1PieBtn" class="type-btn" onclick="toggleChartMode('uni1', 'pie')">원형</button>
+                            </div>
+                        </div>
+                        <div id="uniChart1Area" class="chart-container"></div>
+                    </div>
+
+                    <!-- 범용 차트 2: 두 번째 비교 열 분석 -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                                <h3 class="card-title">📌 비교 열 분석:</h3>
+                                <select id="uniChart2Col" class="form-control" style="width:auto; padding:0.35rem 0.7rem;" onchange="renderUniversalCharts()"></select>
+                            </div>
+                            <div class="type-btn-group" style="width: 130px;">
+                                <button id="uni2BarBtn" class="type-btn active" onclick="toggleChartMode('uni2', 'bar')">막대</button>
+                                <button id="uni2PieBtn" class="type-btn" onclick="toggleChartMode('uni2', 'pie')">원형</button>
+                            </div>
+                        </div>
+                        <div id="uniChart2Area" class="chart-container"></div>
+                    </div>
+                </div>
+
+                <!-- 범용 차트 3: 숫자 열 자동 통계 요약 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🔢 숫자형 데이터 자동 기초 통계 (평균 · 최댓값 · 최솟값)</h3>
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">CSV에서 숫자로 이루어진 열을 자동으로 감지해 계산합니다</span>
+                    </div>
+                    <div id="uniNumericStatsArea" class="num-stats-grid"></div>
+                </div>
+            </div>
+
+            <div class="edu-box" id="eduTipBox">
+                💡 <strong>데이터 탐구 팁:</strong> 상단 필터를 조절하면서 그래프의 비율과 순위가 어떻게 변하는지 관찰해 보세요!
+            </div>
+        </div>
+
+        <!-- [탭 2] 전체 데이터 표 탐색 -->
+        <div id="tab-table" class="tab-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📑 필터링된 원본 데이터 목록 (<span id="tableCountBadge">0</span>건)</h3>
+                    <button class="btn btn-secondary btn-sm" onclick="exportFilteredCSV()">
+                        📥 현재 표 CSV로 다운로드
+                    </button>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead id="dataTableHead"></thead>
+                        <tbody id="dataTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <span id="pageInfo" style="font-size: 0.88rem; color: var(--text-secondary);">1 / 1 페이지</span>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-secondary btn-sm" id="prevPageBtn" onclick="changePage(-1)">◀ 이전</button>
+                        <button class="btn btn-secondary btn-sm" id="nextPageBtn" onclick="changePage(1)">다음 ▶</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [탭 3] 조건별 콘텐츠 추천기 (넷플릭스 모드 전용 / 범용 모드에서는 맞춤 탐색 안내) -->
+        <div id="tab-recommend" class="tab-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title" id="recCardTitle">🤖 나만의 맞춤형 콘텐츠 추천기</h3>
+                </div>
+                <p id="recCardDesc" style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                    원하는 조건을 선택하면 데이터 필터링 및 가중치 규칙 알고리즘을 통해 가장 적합한 항목을 추천합니다.
+                </p>
+
+                <!-- 넷플릭스 추천 컨트롤 -->
+                <div id="netflixRecControls" class="filter-panel" style="background: var(--bg-card-hover); margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label>선호 유형</label>
+                        <select id="recType" class="form-control">
+                            <option value="ALL">상관없음 (영화 + TV)</option>
+                            <option value="Movie">영화만 추천</option>
+                            <option value="TV Show">TV 프로그램만 추천</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>선호 장르 키워드</label>
+                        <select id="recGenre" class="form-control">
+                            <option value="ALL">전체 장르</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>선호 제작 국가</label>
+                        <select id="recCountry" class="form-control">
+                            <option value="ALL">전 세계</option>
+                            <option value="South Korea">대한민국 (South Korea)</option>
+                            <option value="United States">미국 (United States)</option>
+                            <option value="Japan">일본 (Japan)</option>
+                            <option value="United Kingdom">영국 (United Kingdom)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>제작 시기 조건</label>
+                        <select id="recEra" class="form-control">
+                            <option value="ALL">모든 연도</option>
+                            <option value="RECENT">최신작 (2020년 이후)</option>
+                            <option value="2010S">2010년대 (2010~2019)</option>
+                            <option value="CLASSIC">클래식 (2009년 이전)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-primary" style="width: 100%;" onclick="runRecommender()">
+                            ✨ 콘텐츠 추천받기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 범용 CSV 조건 추출기 컨트롤 -->
+                <div id="universalRecControls" class="filter-panel hidden" style="background: var(--bg-card-hover); margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label>조건 1 열 선택</label>
+                        <select id="uniRecCol1" class="form-control" onchange="populateUniRecValues(1)"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>조건 1 목표 값</label>
+                        <select id="uniRecVal1" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>조건 2 열 선택</label>
+                        <select id="uniRecCol2" class="form-control" onchange="populateUniRecValues(2)"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>조건 2 목표 값</label>
+                        <select id="uniRecVal2" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-primary" style="width: 100%;" onclick="runUniversalRecommender()">
+                            🔍 조건 일치 데이터 추출
+                        </button>
+                    </div>
+                </div>
+
+                <div id="recommendResultArea" class="rec-grid"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 알림 토스트 영역 -->
+    <div id="toast-container"></div>
+
+    <script>
+        /* ==========================================================================
+           [1. 기본 내장 샘플 데이터 (넷플릭스 샘플 & 학생 생활 설문 범용 샘플)]
+           ========================================================================== */
+        const NETFLIX_SAMPLE = [
+            { show_id: "s1", type: "Movie", title: "Dick Johnson Is Dead", director: "Kirsten Johnson", cast: "Dick Johnson", country: "United States", date_added: "September 25, 2021", release_year: "2020", rating: "PG-13", duration: "90 min", listed_in: "Documentaries", description: "As her father nears the end of his life, filmmaker Kirsten Johnson stages his death in inventive and comical ways." },
+            { show_id: "s2", type: "TV Show", title: "Blood & Water", director: "", cast: "Ama Qamata, Khosi Ngema", country: "South Africa", date_added: "September 24, 2021", release_year: "2021", rating: "TV-MA", duration: "2 Seasons", listed_in: "International TV Shows, TV Dramas", description: "After crossing paths at a party, a Cape Town teen sets out to prove whether a private-school swimming star is her sister." },
+            { show_id: "s4", type: "TV Show", title: "Squid Game", director: "Hwang Dong-hyuk", cast: "Lee Jung-jae, Park Hae-soo", country: "South Korea", date_added: "September 17, 2021", release_year: "2021", rating: "TV-MA", duration: "1 Season", listed_in: "International TV Shows, TV Dramas, TV Thrillers", description: "Hundreds of cash-strapped players accept a strange invitation to compete in children's games." },
+            { show_id: "s5", type: "Movie", title: "Parasite", director: "Bong Joon-ho", cast: "Song Kang-ho, Lee Sun-kyun", country: "South Korea", date_added: "March 1, 2020", release_year: "2019", rating: "R", duration: "132 min", listed_in: "Comedies, Dramas, International Movies", description: "Greed and class discrimination threaten the newly formed symbiotic relationship between two families." },
+            { show_id: "s6", type: "TV Show", title: "Stranger Things", director: "The Duffer Brothers", cast: "Winona Ryder, Millie Bobby Brown", country: "United States", date_added: "July 4, 2019", release_year: "2019", rating: "TV-14", duration: "3 Seasons", listed_in: "TV Horror, TV Mysteries, TV Sci-Fi & Fantasy", description: "When a young boy vanishes, a small town uncovers a mystery involving secret experiments." },
+            { show_id: "s7", type: "Movie", title: "Spirited Away", director: "Hayao Miyazaki", cast: "Rumi Hiiragi, Miyu Irino", country: "Japan", date_added: "April 1, 2020", release_year: "2001", rating: "PG", duration: "125 min", listed_in: "Anime Features, Children & Family Movies", description: "Chihiro wanders into a magical world ruled by a witch, where those who disobey her are turned into animals." },
+            { show_id: "s8", type: "TV Show", title: "Kingdom", director: "Kim Seong-hun", cast: "Ju Ji-hoon, Bae Doona", country: "South Korea", date_added: "March 13, 2020", release_year: "2020", rating: "TV-MA", duration: "2 Seasons", listed_in: "International TV Shows, Korean TV Shows, TV Horror", description: "While strange rumors about their ill king grip a kingdom, the crown prince becomes their only hope." },
+            { show_id: "s9", type: "Movie", title: "Inception", director: "Christopher Nolan", cast: "Leonardo DiCaprio", country: "United States, United Kingdom", date_added: "January 1, 2020", release_year: "2010", rating: "PG-13", duration: "148 min", listed_in: "Action & Adventure, Sci-Fi & Fantasy", description: "A troubled thief who extracts secrets from people's dreams takes one last job." },
+            { show_id: "s10", type: "TV Show", title: "Crash Landing on You", director: "Lee Jeong-hyo", cast: "Hyun Bin, Son Ye-jin", country: "South Korea", date_added: "February 16, 2020", release_year: "2019", rating: "TV-14", duration: "1 Season", listed_in: "International TV Shows, Korean TV Shows, Romantic TV Shows", description: "A paragliding mishap drops a South Korean heiress in North Korea." },
+            { show_id: "s11", type: "Movie", title: "Train to Busan", director: "Yeon Sang-ho", cast: "Gong Yoo, Ma Dong-seok", country: "South Korea", date_added: "March 18, 2017", release_year: "2016", rating: "TV-MA", duration: "118 min", listed_in: "Action & Adventure, Horror Movies, International Movies", description: "As a zombie outbreak sweeps the country, a dad and his daughter take a harrowing train journey." },
+            { show_id: "s12", type: "TV Show", title: "The Crown", director: "Peter Morgan", cast: "Claire Foy, Olivia Colman", country: "United Kingdom, United States", date_added: "November 15, 2020", release_year: "2020", rating: "TV-MA", duration: "4 Seasons", listed_in: "British TV Shows, TV Dramas", description: "This drama follows the political rivalries and romance of Queen Elizabeth II's reign." },
+            { show_id: "s13", type: "TV Show", title: "Demon Slayer", director: "Haruo Sotozaki", cast: "Natsuki Hanae", country: "Japan", date_added: "January 22, 2021", release_year: "2019", rating: "TV-14", duration: "1 Season", listed_in: "Anime Series, International TV Shows", description: "After a demon attack leaves his family slain, Tanjiro embarks upon a perilous journey." }
+        ];
+
+        const GENERAL_SAMPLE = [
+            { 학번: "10101", 학년: "1학년", 선호과목: "정보(AI)", 등교수단: "도보", 일평균스마트폰_분: "145", 수면시간_시간: "7.5", 만족도: "매우 만족" },
+            { 학번: "10102", 학년: "1학년", 선호과목: "수학", 등교수단: "버스", 일평균스마트폰_분: "190", 수면시간_시간: "6.5", 만족도: "만족" },
+            { 학번: "10103", 학년: "1학년", 선호과목: "체육", 등교수단: "자전거", 일평균스마트폰_분: "110", 수면시간_시간: "8.0", 만족도: "매우 만족" },
+            { 학번: "10201", 학년: "2학년", 선호과목: "정보(AI)", 등교수단: "버스", 일평균스마트폰_분: "210", 수면시간_시간: "6.0", 만족도: "보통" },
+            { 학번: "10202", 학년: "2학년", 선호과목: "과학", 등교수단: "도보", 일평균스마트폰_분: "160", 수면시간_시간: "7.0", 만족도: "만족" },
+            { 학번: "10203", 학년: "2학년", 선호과목: "미술", 등교수단: "지하철", 일평균스마트폰_분: "240", 수면시간_시간: "5.5", 만족도: "불만족" },
+            { 학번: "10204", 학년: "2학년", 선호과목: "정보(AI)", 등교수단: "도보", 일평균스마트폰_분: "130", 수면시간_시간: "7.5", 만족도: "매우 만족" },
+            { 학번: "10301", 학년: "3학년", 선호과목: "영어", 등교수단: "버스", 일평균스마트폰_분: "175", 수면시간_시간: "6.0", 만족도: "만족" },
+            { 학번: "10302", 학년: "3학년", 선호과목: "수학", 등교수단: "자가용", 일평균스마트폰_분: "150", 수면시간_시간: "6.5", 만족도: "보통" },
+            { 학번: "10303", 학년: "3학년", 선호과목: "체육", 등교수단: "도보", 일평균스마트폰_분: "95", 수면시간_시간: "8.0", 만족도: "매우 만족" },
+            { 학번: "10304", 학년: "3학년", 선호과목: "과학", 등교수단: "지하철", 일평균스마트폰_분: "200", 수면시간_시간: "6.0", 만족도: "만족" },
+            { 학번: "10104", 학년: "1학년", 선호과목: "정보(AI)", 등교수단: "버스", 일평균스마트폰_분: "165", 수면시간_시간: "7.0", 만족도: "만족" }
+        ];
+
+        // 전역 상태
+        let appMode = 'netflix'; // 'netflix' | 'universal'
+        let headers = [];
+        let rawData = [];
+        let filteredData = [];
+        let numericColumns = [];
+        let categoricalColumns = [];
+        let currentTypeFilter = 'ALL';
+        let currentPage = 1;
+        const rowsPerPage = 15;
+        let chartModes = { genre: 'bar', country: 'bar', uni1: 'bar', uni2: 'pie' };
+        let currentFileName = '샘플 데이터';
+
+        const CHART_COLORS = [
+            '#6366f1', '#38bdf8', '#10b981', '#f59e0b',
+            '#ec4899', '#a855f7', '#14b8a6', '#f97316'
+        ];
+        const NETFLIX_COLORS = [
+            '#e50914', '#3b82f6', '#10b981', '#f59e0b',
+            '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'
+        ];
+
+        /* ==========================================================================
+           [2. 초기화 및 모드 자동 판별]
+           ========================================================================== */
+        window.onload = function() {
+            loadNetflixSample(false);
+            setupFileUploadEvents();
+        };
+
+        function loadNetflixSample(showNotice = true) {
+            currentFileName = '넷플릭스 체험 샘플';
+            initializeDataset(Object.keys(NETFLIX_SAMPLE[0]), NETFLIX_SAMPLE, false);
+            if (showNotice) showToast("🎬 넷플릭스 체험용 샘플 데이터를 불러왔습니다.");
+        }
+
+        function loadGeneralSample(showNotice = true) {
+            currentFileName = '학생 생활 설문 샘플';
+            initializeDataset(Object.keys(GENERAL_SAMPLE[0]), GENERAL_SAMPLE, false);
+            if (showNotice) showToast("🏫 범용 CSV 예시(학생 설문 데이터)로 전환되었습니다!");
+        }
+
+        function setupFileUploadEvents() {
+            const fileInput = document.getElementById('csvFileInput');
+            const dropZone = document.getElementById('dropZone');
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) handleCsvFile(e.target.files[0]);
+            });
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) handleCsvFile(e.dataTransfer.files[0]);
+            });
+        }
+
+        function handleCsvFile(file) {
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                showToast("⚠️ CSV 형식(.csv)의 파일만 불러올 수 있습니다.");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const { parsedHeaders, parsedRows } = parseGenericCSV(event.target.result);
+                    if (parsedRows.length === 0) {
+                        showToast("⚠️ 분석할 수 있는 데이터 행이 없습니다.");
+                        return;
+                    }
+                    currentFileName = file.name;
+                    initializeDataset(parsedHeaders, parsedRows, true);
+                    showToast(`🎉 [${file.name}] 총 ${parsedRows.length.toLocaleString()}행 분석 완료!`);
+                } catch (err) {
+                    console.error(err);
+                    showToast("⚠️ CSV 파일을 읽는 중 오류가 발생했습니다.");
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        // RFC 4180 준수 범용 CSV 파서
+        function parseGenericCSV(text) {
+            const rows = [];
+            let currentRow = [];
+            let currentVal = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                const nextChar = text[i + 1];
+
+                if (char === '"') {
+                    if (inQuotes && nextChar === '"') {
+                        currentVal += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === ',' && !inQuotes) {
+                    currentRow.push(currentVal.trim());
+                    currentVal = '';
+                } else if ((char === '\n' || (char === '\r' && nextChar === '\n')) && !inQuotes) {
+                    if (char === '\r') i++;
+                    currentRow.push(currentVal.trim());
+                    if (currentRow.some(cell => cell !== '')) rows.push(currentRow);
+                    currentRow = [];
+                    currentVal = '';
+                } else {
+                    currentVal += char;
+                }
+            }
+            if (currentVal.length > 0 || currentRow.length > 0) {
+                currentRow.push(currentVal.trim());
+                if (currentRow.some(cell => cell !== '')) rows.push(currentRow);
+            }
+
+            if (rows.length < 2) return { parsedHeaders: [], parsedRows: [] };
+
+            const parsedHeaders = rows[0].map((h, idx) => {
+                const clean = h.replace(/^\uFEFF/, '').trim();
+                return clean || `열_${idx + 1}`;
+            });
+
+            const parsedRows = [];
+            for (let r = 1; r < rows.length; r++) {
+                const rowObj = {};
+                parsedHeaders.forEach((h, idx) => {
+                    rowObj[h] = rows[r][idx] !== undefined ? rows[r][idx] : '';
+                });
+                parsedRows.push(rowObj);
+            }
+            return { parsedHeaders, parsedRows };
+        }
+
+        // 데이터 구조 자동 감지 후 Netflix 모드 / 범용 모드 전환
+        function initializeDataset(newHeaders, newRows, isRealFile) {
+            headers = newHeaders;
+            rawData = newRows;
+
+            const lowerHeaders = headers.map(h => h.toLowerCase());
+            const isNetflixSchema = ['title', 'type', 'listed_in', 'release_year'].every(req => lowerHeaders.includes(req));
+
+            appMode = isNetflixSchema ? 'netflix' : 'universal';
+
+            // 헤더 대소문자 정규화 (넷플릭스 모드일 경우 소문자 키 접근 보장)
+            if (appMode === 'netflix') {
+                rawData = newRows.map(row => {
+                    const norm = {};
+                    headers.forEach(h => { norm[h.toLowerCase()] = row[h]; });
+                    return norm;
+                });
+            }
+
+            detectColumnTypes();
+            applyThemeAndLayout(isRealFile);
+            setupModeControls();
+            resetAllFilters(false);
+        }
+
+        // 숫자형 열 vs 문자(범주)형 열 자동 판별
+        function detectColumnTypes() {
+            numericColumns = [];
+            categoricalColumns = [];
+
+            headers.forEach(col => {
+                let validNumCount = 0;
+                let nonEmptyCount = 0;
+
+                rawData.slice(0, 100).forEach(row => {
+                    const val = String(row[col] ?? '').trim();
+                    if (val !== '') {
+                        nonEmptyCount++;
+                        if (!isNaN(Number(val.replace(/,/g, '')))) validNumCount++;
+                    }
+                });
+
+                // 80% 이상이 숫자이고 ID/학번/연도성 텍스트가 아닌 경우 숫자열로 분류
+                if (nonEmptyCount > 0 && (validNumCount / nonEmptyCount) >= 0.8) {
+                    numericColumns.push(col);
+                } else {
+                    categoricalColumns.push(col);
+                }
+            });
+        }
+
+        function applyThemeAndLayout(isRealFile) {
+            const body = document.body;
+            const logo = document.getElementById('brandLogo');
+            const title = document.getElementById('brandTitle');
+            const badge = document.getElementById('dataModeBadge');
+
+            if (appMode === 'netflix') {
+                body.classList.add('netflix-theme');
+                logo.textContent = 'NETFLIX';
+                title.textContent = '콘텐츠 데이터 연구소';
+                badge.textContent = isRealFile
+                    ? `Netflix 전용 모드 · ${currentFileName} (${rawData.length.toLocaleString()}건)`
+                    : `Netflix 체험 샘플 (${rawData.length}건)`;
+                badge.className = isRealFile ? 'badge-mode real-data' : 'badge-mode';
+
+                document.getElementById('netflixFilterPanel').classList.remove('hidden');
+                document.getElementById('universalFilterPanel').classList.add('hidden');
+                document.getElementById('netflixChartsWrapper').classList.remove('hidden');
+                document.getElementById('universalChartsWrapper').classList.add('hidden');
+                document.getElementById('netflixRecControls').classList.remove('hidden');
+                document.getElementById('universalRecControls').classList.add('hidden');
+                document.getElementById('recTabBtn').textContent = '🎯 조건별 콘텐츠 추천기';
+                document.getElementById('recCardTitle').textContent = '🤖 나만의 맞춤형 넷플릭스 콘텐츠 추천기';
+                document.getElementById('eduTipBox').innerHTML =
+                    `💡 <strong>데이터 탐구 질문:</strong> 국가 필터에서 <strong>South Korea</strong>를 선택해 보세요! 한국 콘텐츠는 영화와 TV 프로그램 중 어느 쪽 비율이 더 높나요?`;
+            } else {
+                body.classList.remove('netflix-theme');
+                logo.textContent = 'DATA LAB';
+                title.textContent = '올인원 데이터 연구소';
+                badge.textContent = isRealFile
+                    ? `범용 CSV 분석 모드 · ${currentFileName} (${rawData.length.toLocaleString()}행)`
+                    : `범용 CSV 체험 모드 · ${currentFileName} (${rawData.length}행)`;
+                badge.className = 'badge-mode universal';
+
+                document.getElementById('netflixFilterPanel').classList.add('hidden');
+                document.getElementById('universalFilterPanel').classList.remove('hidden');
+                document.getElementById('netflixChartsWrapper').classList.add('hidden');
+                document.getElementById('universalChartsWrapper').classList.remove('hidden');
+                document.getElementById('netflixRecControls').classList.add('hidden');
+                document.getElementById('universalRecControls').classList.remove('hidden');
+                document.getElementById('recTabBtn').textContent = '🔍 다중 조건 데이터 추출기';
+                document.getElementById('recCardTitle').textContent = '🔍 조건별 맞춤 데이터 탐색 및 추출';
+                document.getElementById('eduTipBox').innerHTML =
+                    `💡 <strong>범용 데이터 분석 팁:</strong> 차트 상단의 <strong>열(Column) 드롭다운</strong>을 바꿔가며 어떤 항목끼리 흥미로운 분포 차이를 보이는지 탐색해 보세요!`;
+            }
+
+            document.getElementById('fileStatusText').innerHTML =
+                `현재 <strong>[${escapeHtml(currentFileName)}]</strong> 파일(총 <strong>${rawData.length.toLocaleString()}행 × ${headers.length}열</strong>)이 로드되어 있습니다. 다른 CSV 파일을 끌어다 놓으면 즉시 전환됩니다.`;
+        }
+
+        /* ==========================================================================
+           [3. 모드별 컨트롤 세팅 및 필터링]
+           ========================================================================== */
+        function setupModeControls() {
+            if (appMode === 'netflix') {
+                const genreCounts = {};
+                const countryCounts = {};
+                const yearsSet = new Set();
+
+                rawData.forEach(item => {
+                    if (item.listed_in) {
+                        item.listed_in.split(',').forEach(g => {
+                            const c = g.trim();
+                            if (c) genreCounts[c] = (genreCounts[c] || 0) + 1;
+                        });
+                    }
+                    if (item.country) {
+                        item.country.split(',').forEach(ct => {
+                            const c = ct.trim();
+                            if (c) countryCounts[c] = (countryCounts[c] || 0) + 1;
+                        });
+                    }
+                    if (item.release_year) yearsSet.add(String(item.release_year).trim());
+                });
+
+                const genreSelect = document.getElementById('genreSelect');
+                const recGenre = document.getElementById('recGenre');
+                genreSelect.innerHTML = '<option value="ALL">전체 장르</option>';
+                recGenre.innerHTML = '<option value="ALL">전체 장르</option>';
+                Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).forEach(([g, cnt]) => {
+                    genreSelect.innerHTML += `<option value="${escapeHtml(g)}">${escapeHtml(g)} (${cnt.toLocaleString()})</option>`;
+                    recGenre.innerHTML += `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`;
+                });
+
+                const countrySelect = document.getElementById('countrySelect');
+                countrySelect.innerHTML = '<option value="ALL">전체 국가</option>';
+                Object.entries(countryCounts).sort((a, b) => b[1] - a[1]).forEach(([c, cnt]) => {
+                    countrySelect.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${cnt.toLocaleString()})</option>`;
+                });
+
+                const yearSelect = document.getElementById('yearSelect');
+                yearSelect.innerHTML = '<option value="ALL">전체 연도</option>';
+                Array.from(yearsSet).sort((a, b) => Number(b) - Number(a)).forEach(y => {
+                    if (y) yearSelect.innerHTML += `<option value="${escapeHtml(y)}">${escapeHtml(y)}년</option>`;
+                });
+            } else {
+                // 범용 CSV 컨트롤 채우기
+                const filterColSelect = document.getElementById('uniFilterCol');
+                filterColSelect.innerHTML = '<option value="ALL">필터 사용 안 함</option>';
+                headers.forEach(h => {
+                    filterColSelect.innerHTML += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
+                });
+                document.getElementById('uniFilterVal').innerHTML = '<option value="ALL">전체 항목</option>';
+
+                // 차트 1, 2 열 선택 드롭다운 (범주형 열 우선 배치)
+                const candidateCols = categoricalColumns.length > 0 ? categoricalColumns : headers;
+                const c1 = document.getElementById('uniChart1Col');
+                const c2 = document.getElementById('uniChart2Col');
+                c1.innerHTML = '';
+                c2.innerHTML = '';
+
+                headers.forEach(h => {
+                    c1.innerHTML += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
+                    c2.innerHTML += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
+                });
+
+                // 기본 선택 열 지정 (ID/학번 같은 첫 번째 열보다 의미 있는 범주 열 우선)
+                const defaultCol1 = candidateCols.length > 1 ? candidateCols[1] : candidateCols[0];
+                const defaultCol2 = candidateCols.length > 2 ? candidateCols[2] : candidateCols[0];
+                if (defaultCol1) c1.value = defaultCol1;
+                if (defaultCol2) c2.value = defaultCol2;
+
+                // 범용 조건 추출기 열 세팅
+                const rc1 = document.getElementById('uniRecCol1');
+                const rc2 = document.getElementById('uniRecCol2');
+                rc1.innerHTML = '<option value="ALL">조건 선택 안 함</option>';
+                rc2.innerHTML = '<option value="ALL">조건 선택 안 함</option>';
+                headers.forEach(h => {
+                    rc1.innerHTML += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
+                    rc2.innerHTML += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
+                });
+                if (defaultCol1) { rc1.value = defaultCol1; populateUniRecValues(1); }
+                if (defaultCol2) { rc2.value = defaultCol2; populateUniRecValues(2); }
+            }
+        }
+
+        function updateUniversalFilterValues() {
+            const col = document.getElementById('uniFilterCol').value;
+            const valSelect = document.getElementById('uniFilterVal');
+            valSelect.innerHTML = '<option value="ALL">전체 항목</option>';
+
+            if (col !== 'ALL') {
+                const counts = {};
+                rawData.forEach(r => {
+                    const v = String(r[col] ?? '').trim();
+                    if (v) counts[v] = (counts[v] || 0) + 1;
+                });
+                Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 100).forEach(([val, cnt]) => {
+                    valSelect.innerHTML += `<option value="${escapeHtml(val)}">${escapeHtml(val)} (${cnt}건)</option>`;
+                });
+            }
+            applyFilters();
+        }
+
+        function setTypeFilter(type) {
+            currentTypeFilter = type;
+            document.querySelectorAll('#netflixFilterPanel .type-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.type === type);
+            });
+            applyFilters();
+        }
+
+        function resetAllFilters(showNotice = true) {
+            if (appMode === 'netflix') {
+                currentTypeFilter = 'ALL';
+                document.querySelectorAll('#netflixFilterPanel .type-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.type === 'ALL');
+                });
+                document.getElementById('genreSelect').value = 'ALL';
+                document.getElementById('countrySelect').value = 'ALL';
+                document.getElementById('yearSelect').value = 'ALL';
+                document.getElementById('searchInput').value = '';
+            } else {
+                document.getElementById('uniFilterCol').value = 'ALL';
+                document.getElementById('uniFilterVal').innerHTML = '<option value="ALL">전체 항목</option>';
+                document.getElementById('uniSearchInput').value = '';
+            }
+            applyFilters();
+            if (appMode === 'netflix') runRecommender();
+            else runUniversalRecommender();
+
+            if (showNotice) showToast("모든 검색 및 필터 조건이 초기화되었습니다.");
+        }
+
+        function applyFilters() {
+            if (appMode === 'netflix') {
+                const g = document.getElementById('genreSelect').value;
+                const c = document.getElementById('countrySelect').value;
+                const y = document.getElementById('yearSelect').value;
+                const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+
+                filteredData = rawData.filter(item => {
+                    if (currentTypeFilter !== 'ALL' && item.type !== currentTypeFilter) return false;
+                    if (g !== 'ALL' && !(item.listed_in || '').split(',').map(s => s.trim()).includes(g)) return false;
+                    if (c !== 'ALL' && !(item.country || '').split(',').map(s => s.trim()).includes(c)) return false;
+                    if (y !== 'ALL' && String(item.release_year).trim() !== y) return false;
+                    if (kw) {
+                        const hay = `${item.title} ${item.director} ${item.cast} ${item.country} ${item.listed_in}`.toLowerCase();
+                        if (!hay.includes(kw)) return false;
+                    }
+                    return true;
+                });
+            } else {
+                const col = document.getElementById('uniFilterCol').value;
+                const val = document.getElementById('uniFilterVal').value;
+                const kw = document.getElementById('uniSearchInput').value.trim().toLowerCase();
+
+                filteredData = rawData.filter(row => {
+                    if (col !== 'ALL' && val !== 'ALL') {
+                        if (String(row[col] ?? '').trim() !== val) return false;
+                    }
+                    if (kw) {
+                        const hay = Object.values(row).join(' ').toLowerCase();
+                        if (!hay.includes(kw)) return false;
+                    }
+                    return true;
+                });
+            }
+
+            currentPage = 1;
+            updateDashboard();
+        }
+
+        /* ==========================================================================
+           [4. KPI 및 차트 렌더링]
+           ========================================================================== */
+        function updateDashboard() {
+            updateKPIs();
+            if (appMode === 'netflix') {
+                renderCategoryChart('genre', 'genreChartArea', 'listed_in', true);
+                renderCategoryChart('country', 'countryChartArea', 'country', true);
+                renderYearChart();
+            } else {
+                renderUniversalCharts();
+            }
+            renderDataTable();
+        }
+
+        function updateKPIs() {
+            const total = filteredData.length;
+            const totalRatio = rawData.length > 0 ? ((total / rawData.length) * 100).toFixed(1) : 0;
+
+            if (appMode === 'netflix') {
+                const movies = filteredData.filter(d => d.type === 'Movie').length;
+                const tv = filteredData.filter(d => d.type === 'TV Show').length;
+                const topCountries = getFrequencies(filteredData, 'country', true, 1);
+                const topGenres = getFrequencies(filteredData, 'listed_in', true, 1);
+
+                document.getElementById('kpi1Label').textContent = '필터링된 전체 콘텐츠';
+                document.getElementById('kpi1Val').textContent = total.toLocaleString() + '개';
+                document.getElementById('kpi1Sub').textContent = `전체 ${rawData.length.toLocaleString()}건 중 ${totalRatio}%`;
+
+                document.getElementById('kpi2Label').textContent = '영화 (Movie)';
+                document.getElementById('kpi2Val').textContent = movies.toLocaleString() + '편';
+                document.getElementById('kpi2Sub').textContent = `비중 ${total ? ((movies / total) * 100).toFixed(1) : 0}%`;
+
+                document.getElementById('kpi3Label').textContent = 'TV 프로그램 (TV Show)';
+                document.getElementById('kpi3Val').textContent = tv.toLocaleString() + '편';
+                document.getElementById('kpi3Sub').textContent = `비중 ${total ? ((tv / total) * 100).toFixed(1) : 0}%`;
+
+                document.getElementById('kpi4Label').textContent = '최다 제작 국가 / 대표 장르';
+                document.getElementById('kpi4Val').textContent = topCountries.length ? `${topCountries[0][0]} (${topCountries[0][1]})` : '-';
+                document.getElementById('kpi4Sub').textContent = topGenres.length ? `대표 장르: ${topGenres[0][0]}` : '-';
+            } else {
+                // 범용 모드 KPI
+                document.getElementById('kpi1Label').textContent = '분석 대상 데이터 행 수';
+                document.getElementById('kpi1Val').textContent = total.toLocaleString() + '행';
+                document.getElementById('kpi1Sub').textContent = `전체 ${rawData.length.toLocaleString()}행 중 ${totalRatio}%`;
+
+                document.getElementById('kpi2Label').textContent = '전체 열(변수) 개수';
+                document.getElementById('kpi2Val').textContent = headers.length + '개';
+                document.getElementById('kpi2Sub').textContent = `범주형 ${categoricalColumns.length}개 · 숫자형 ${numericColumns.length}개`;
+
+                // 첫 번째 숫자 열의 평균 표시 (없으면 고유값 정보 표시)
+                if (numericColumns.length > 0) {
+                    const numCol = numericColumns[0];
+                    const nums = filteredData.map(r => Number(String(r[numCol]).replace(/,/g, ''))).filter(n => !isNaN(n));
+                    const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : '-';
+                    document.getElementById('kpi3Label').textContent = `[${numCol}] 평균값`;
+                    document.getElementById('kpi3Val').textContent = avg;
+                    document.getElementById('kpi3Sub').textContent = `유효 숫자 데이터 ${nums.length}건 기준`;
+                } else {
+                    document.getElementById('kpi3Label').textContent = '숫자형 열 상태';
+                    document.getElementById('kpi3Val').textContent = '0개';
+                    document.getElementById('kpi3Sub').textContent = '문자(범주형) 중심 데이터';
+                }
+
+                const chart1Col = document.getElementById('uniChart1Col').value || headers[0];
+                const topItem = getFrequencies(filteredData, chart1Col, false, 1);
+                document.getElementById('kpi4Label').textContent = `[${chart1Col}] 최다 빈도 항목`;
+                document.getElementById('kpi4Val').textContent = topItem.length ? `${topItem[0][0]}` : '-';
+                document.getElementById('kpi4Sub').textContent = topItem.length ? `총 ${topItem[0][1].toLocaleString()}건 (${total ? ((topItem[0][1]/total)*100).toFixed(1) : 0}%)` : '-';
+            }
+        }
+
+        function renderUniversalCharts() {
+            const col1 = document.getElementById('uniChart1Col').value;
+            const col2 = document.getElementById('uniChart2Col').value;
+            if (col1) renderCategoryChart('uni1', 'uniChart1Area', col1, false);
+            if (col2) renderCategoryChart('uni2', 'uniChart2Area', col2, false);
+            renderUniversalNumericStats();
+            updateKPIs();
+        }
+
+        function renderUniversalNumericStats() {
+            const area = document.getElementById('uniNumericStatsArea');
+            if (numericColumns.length === 0) {
+                area.innerHTML = `<div style="grid-column:1/-1; color:var(--text-muted); padding:1rem;">이 CSV 파일에는 평균을 계산할 숫자형 열이 없습니다.</div>`;
+                return;
+            }
+
+            area.innerHTML = numericColumns.map(col => {
+                const nums = filteredData
+                    .map(r => Number(String(r[col] ?? '').replace(/,/g, '')))
+                    .filter(n => !isNaN(n) && String(r => r[col]).trim() !== '');
+
+                if (nums.length === 0) {
+                    return `<div class="stat-mini-card"><strong>${escapeHtml(col)}</strong><div style="color:var(--text-muted); font-size:0.85rem; margin-top:0.4rem;">데이터 없음</div></div>`;
+                }
+
+                const sum = nums.reduce((a, b) => a + b, 0);
+                const avg = (sum / nums.length).toFixed(2);
+                const max = Math.max(...nums);
+                const min = Math.min(...nums);
+
+                return `
+                    <div class="stat-mini-card">
+                        <div style="font-size:0.85rem; color:var(--accent-blue); font-weight:700; margin-bottom:0.4rem;">📊 ${escapeHtml(col)}</div>
+                        <div style="font-size:1.45rem; font-weight:800;">평균 ${Number(avg).toLocaleString()}</div>
+                        <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.35rem;">
+                            최솟값: <strong>${min.toLocaleString()}</strong> · 최댓값: <strong>${max.toLocaleString()}</strong>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getFrequencies(dataset, field, splitComma = false, limit = 8) {
+            const counts = {};
+            dataset.forEach(item => {
+                const rawVal = item[field];
+                if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+
+                if (splitComma) {
+                    String(rawVal).split(',').forEach(part => {
+                        const clean = part.trim();
+                        if (clean) counts[clean] = (counts[clean] || 0) + 1;
+                    });
+                } else {
+                    const clean = String(rawVal).trim();
+                    counts[clean] = (counts[clean] || 0) + 1;
+                }
+            });
+            return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, limit);
+        }
+
+        function toggleChartMode(target, mode) {
+            chartModes[target] = mode;
+            document.getElementById(`${target}BarBtn`)?.classList.toggle('active', mode === 'bar');
+            document.getElementById(`${target}PieBtn`)?.classList.toggle('active', mode === 'pie');
+            document.getElementById(`${target}ChartBarBtn`)?.classList.toggle('active', mode === 'bar');
+            document.getElementById(`${target}ChartPieBtn`)?.classList.toggle('active', mode === 'pie');
+
+            if (appMode === 'netflix') {
+                renderCategoryChart(target, `${target}ChartArea`, target === 'genre' ? 'listed_in' : 'country', true);
+            } else {
+                renderUniversalCharts();
+            }
+        }
+
+        function renderCategoryChart(modeKey, containerId, field, splitComma) {
+            const container = document.getElementById(containerId);
+            const topItems = getFrequencies(filteredData, field, splitComma, 8);
+            const palette = appMode === 'netflix' ? NETFLIX_COLORS : CHART_COLORS;
+
+            if (topItems.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:2rem;">표시할 데이터가 없습니다.</div>`;
+                return;
+            }
+
+            if (chartModes[modeKey] === 'bar') {
+                const maxVal = topItems[0][1];
+                let html = '<div class="bar-list">';
+                topItems.forEach(([label, count], idx) => {
+                    const pct = Math.max(4, Math.round((count / maxVal) * 100));
+                    const color = palette[idx % palette.length];
+                    html += `
+                        <div class="bar-item">
+                            <div class="bar-meta">
+                                <span>${escapeHtml(label)}</span>
+                                <span style="color:${color}">${count.toLocaleString()}건</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill" style="width:${pct}%; background-color:${color};"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            } else {
+                const sumTop = topItems.reduce((acc, cur) => acc + cur[1], 0);
+                const radius = 70;
+                const circumference = 2 * Math.PI * radius;
+                let cumulativeOffset = 0;
+
+                let circlesSvg = '';
+                let legendHtml = '<div class="pie-legend">';
+
+                topItems.forEach(([label, count], idx) => {
+                    const fraction = count / sumTop;
+                    const strokeLength = fraction * circumference;
+                    const color = palette[idx % palette.length];
+                    const pctText = (fraction * 100).toFixed(1);
+
+                    circlesSvg += `
+                        <circle cx="95" cy="95" r="${radius}"
+                            fill="transparent"
+                            stroke="${color}"
+                            stroke-width="26"
+                            stroke-dasharray="${strokeLength} ${circumference}"
+                            stroke-dashoffset="-${cumulativeOffset}"
+                            transform="rotate(-90 95 95)">
+                            <title>${escapeHtml(label)}: ${count}건 (${pctText}%)</title>
+                        </circle>
+                    `;
+                    cumulativeOffset += strokeLength;
+
+                    legendHtml += `
+                        <div class="legend-item">
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <span class="legend-color" style="background:${color};"></span>
+                                <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+                            </div>
+                            <span style="font-weight:700; color:var(--text-secondary);">${pctText}%</span>
+                        </div>
+                    `;
+                });
+                legendHtml += '</div>';
+
+                container.innerHTML = `
+                    <div class="pie-wrapper">
+                        <svg width="190" height="190" viewBox="0 0 190 190">
+                            ${circlesSvg}
+                            <text x="95" y="92" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800">TOP ${topItems.length}</text>
+                            <text x="95" y="110" text-anchor="middle" fill="#94a3b8" font-size="11">${sumTop.toLocaleString()}건</text>
+                        </svg>
+                        ${legendHtml}
+                    </div>
+                `;
+            }
+        }
+
+        function renderYearChart() {
+            const container = document.getElementById('yearChartArea');
+            const yearCounts = {};
+            filteredData.forEach(item => {
+                const y = parseInt(item.release_year, 10);
+                if (!isNaN(y)) yearCounts[y] = (yearCounts[y] || 0) + 1;
+            });
+
+            const sortedYears = Object.entries(yearCounts)
+                .sort((a, b) => Number(b[0]) - Number(a[0]))
+                .slice(0, 15)
+                .reverse();
+
+            if (sortedYears.length === 0) {
+                container.innerHTML = `<div style="width:100%; text-align:center; color:var(--text-muted); align-self:center;">표시할 연도 데이터가 없습니다.</div>`;
+                return;
+            }
+
+            const maxCount = Math.max(...sortedYears.map(y => y[1]));
+            container.innerHTML = sortedYears.map(([year, count]) => {
+                const heightPct = Math.max(5, Math.round((count / maxCount) * 100));
+                return `
+                    <div class="year-col" title="${year}년: ${count.toLocaleString()}개">
+                        <span class="year-bar-val">${count.toLocaleString()}</span>
+                        <div class="year-bar-stick" style="height: ${heightPct}%;"></div>
+                        <span class="year-label">${year}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* ==========================================================================
+           [5. 동적 데이터 표 렌더링 (넷플릭스 & 모든 CSV 헤더 자동 대응)]
+           ========================================================================== */
+        function renderDataTable() {
+            const thead = document.getElementById('dataTableHead');
+            const tbody = document.getElementById('dataTableBody');
+            const total = filteredData.length;
+            document.getElementById('tableCountBadge').textContent = total.toLocaleString();
+
+            const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const pageItems = filteredData.slice(startIdx, startIdx + rowsPerPage);
+
+            if (appMode === 'netflix') {
+                thead.innerHTML = `
+                    <tr>
+                        <th>ID</th><th>유형</th><th>제목 (Title)</th><th>국가</th>
+                        <th>연도</th><th>등급</th><th>분량</th><th>장르</th><th>줄거리 요약</th>
+                    </tr>
+                `;
+                if (pageItems.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:2.5rem; color:var(--text-muted);">조건에 일치하는 콘텐츠가 없습니다.</td></tr>`;
+                } else {
+                    tbody.innerHTML = pageItems.map(item => `
+                        <tr>
+                            <td style="color:var(--text-muted); font-family:monospace;">${escapeHtml(item.show_id || '-')}</td>
+                            <td><span class="tag ${item.type === 'Movie' ? 'tag-movie' : 'tag-tv'}">${item.type === 'Movie' ? '영화' : 'TV'}</span></td>
+                            <td style="font-weight:700; min-width:150px;">${escapeHtml(item.title || '-')}</td>
+                            <td>${escapeHtml(item.country || '-')}</td>
+                            <td>${escapeHtml(item.release_year || '-')}</td>
+                            <td><span class="tag tag-rating">${escapeHtml(item.rating || '-')}</span></td>
+                            <td style="white-space:nowrap;">${escapeHtml(item.duration || '-')}</td>
+                            <td style="color:var(--text-secondary);">${escapeHtml(item.listed_in || '-')}</td>
+                            <td style="min-width:220px; max-width:340px; color:var(--text-secondary); font-size:0.82rem;">${escapeHtml(item.description || '')}</td>
+                        </tr>
+                    `).join('');
+                }
+            } else {
+                // 범용 CSV: 실제 CSV 헤더 그대로 표 구성
+                thead.innerHTML = `<tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>`;
+                if (pageItems.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="${headers.length}" style="text-align:center; padding:2.5rem; color:var(--text-muted);">조건에 일치하는 데이터가 없습니다.</td></tr>`;
+                } else {
+                    tbody.innerHTML = pageItems.map(row => `
+                        <tr>${headers.map(h => `<td>${escapeHtml(row[h] ?? '')}</td>`).join('')}</tr>
+                    `).join('');
+                }
+            }
+
+            document.getElementById('pageInfo').textContent = `${currentPage.toLocaleString()} / ${totalPages.toLocaleString()} 페이지 (총 ${total.toLocaleString()}건)`;
+            document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+            document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            renderDataTable();
+        }
+
+        /* ==========================================================================
+           [6. 추천기 & 범용 조건 추출기]
+           ========================================================================== */
+        function runRecommender() {
+            const prefType = document.getElementById('recType').value;
+            const prefGenre = document.getElementById('recGenre').value;
+            const prefCountry = document.getElementById('recCountry').value;
+            const prefEra = document.getElementById('recEra').value;
+
+            const scored = rawData.map(item => {
+                let score = 0;
+                const y = parseInt(item.release_year, 10);
+
+                if (prefType !== 'ALL') {
+                    if (item.type === prefType) score += 30;
+                    else return null;
+                }
+                if (prefGenre !== 'ALL') {
+                    if ((item.listed_in || '').split(',').map(g => g.trim()).includes(prefGenre)) score += 40;
+                    else return null;
+                }
+                if (prefCountry !== 'ALL') {
+                    if ((item.country || '').includes(prefCountry)) score += 30;
+                    else return null;
+                }
+                if (prefEra !== 'ALL' && !isNaN(y)) {
+                    if (prefEra === 'RECENT' && y >= 2020) score += 20;
+                    else if (prefEra === '2010S' && y >= 2010 && y <= 2019) score += 20;
+                    else if (prefEra === 'CLASSIC' && y < 2010) score += 20;
+                    else return null;
+                }
+                score += Math.random() * 10;
+                return { item, score };
+            }).filter(Boolean);
+
+            scored.sort((a, b) => b.score - a.score);
+            const topRecs = scored.slice(0, 6).map(s => s.item);
+
+            const area = document.getElementById('recommendResultArea');
+            if (topRecs.length === 0) {
+                area.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2.5rem; color:var(--text-muted);">조건에 모두 일치하는 콘텐츠가 없습니다. 조건을 완화해 보세요!</div>`;
+                return;
+            }
+
+            area.innerHTML = topRecs.map(item => `
+                <div class="rec-card">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span class="tag ${item.type === 'Movie' ? 'tag-movie' : 'tag-tv'}">${item.type === 'Movie' ? '영화' : 'TV 프로그램'}</span>
+                            <span style="font-size:0.8rem; color:var(--text-secondary);">${escapeHtml(item.release_year || '')} · ${escapeHtml(item.rating || '')}</span>
+                        </div>
+                        <div class="rec-title">${escapeHtml(item.title)}</div>
+                        <div style="font-size:0.8rem; color:var(--accent-amber); margin-bottom:0.5rem;">🌍 ${escapeHtml(item.country || '국가 미상')} | 🎭 ${escapeHtml(item.listed_in || '')}</div>
+                        <p class="rec-desc">${escapeHtml(item.description || '')}</p>
+                    </div>
+                    <div style="font-size:0.78rem; color:var(--text-muted); border-top:1px solid var(--border-color); padding-top:0.6rem;">
+                        분량: ${escapeHtml(item.duration || '-')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function populateUniRecValues(slot) {
+            const col = document.getElementById(`uniRecCol${slot}`).value;
+            const valSelect = document.getElementById(`uniRecVal${slot}`);
+            valSelect.innerHTML = '<option value="ALL">모든 값</option>';
+            if (col === 'ALL') return;
+
+            const uniqueVals = Array.from(new Set(rawData.map(r => String(r[col] ?? '').trim()).filter(Boolean))).slice(0, 80);
+            uniqueVals.forEach(v => {
+                valSelect.innerHTML += `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`;
+            });
+        }
+
+        function runUniversalRecommender() {
+            const c1 = document.getElementById('uniRecCol1').value;
+            const v1 = document.getElementById('uniRecVal1').value;
+            const c2 = document.getElementById('uniRecCol2').value;
+            const v2 = document.getElementById('uniRecVal2').value;
+
+            const matched = rawData.filter(row => {
+                if (c1 !== 'ALL' && v1 !== 'ALL' && String(row[c1] ?? '').trim() !== v1) return false;
+                if (c2 !== 'ALL' && v2 !== 'ALL' && String(row[c2] ?? '').trim() !== v2) return false;
+                return true;
+            }).slice(0, 9);
+
+            const area = document.getElementById('recommendResultArea');
+            if (matched.length === 0) {
+                area.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2.5rem; color:var(--text-muted);">선택하신 조건을 동시에 만족하는 행이 없습니다.</div>`;
+                return;
+            }
+
+            area.innerHTML = matched.map((row, idx) => `
+                <div class="rec-card">
+                    <div>
+                        <span class="tag tag-tv">추출 결과 #${idx + 1}</span>
+                        <div class="rec-title">${escapeHtml(String(row[headers[0]] ?? ''))}</div>
+                        <div style="display:flex; flex-direction:column; gap:0.35rem; margin-top:0.6rem; font-size:0.84rem;">
+                            ${headers.slice(1, 7).map(h => `
+                                <div><span style="color:var(--text-secondary);">${escapeHtml(h)}:</span> <strong>${escapeHtml(String(row[h] ?? '-'))}</strong></div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* ==========================================================================
+           [7. 분석 리포트 저장 및 필터링 데이터 CSV 내보내기]
+           ========================================================================== */
+        function exportSummaryReport() {
+            const lines = [
+                "====================================================",
+                "         올인원 데이터 연구소 - 분석 결과 리포트",
+                "====================================================",
+                `생성 일시: ${new Date().toLocaleString('ko-KR')}`,
+                `분석 파일: ${currentFileName} (${appMode === 'netflix' ? 'Netflix 전용 모드' : '범용 CSV 모드'})`,
+                `분석 대상 행 수: ${filteredData.length.toLocaleString()}건 (전체 ${rawData.length.toLocaleString()}건)`,
+                ""
+            ];
+
+            if (appMode === 'netflix') {
+                const topGenres = getFrequencies(filteredData, 'listed_in', true, 5);
+                const topCountries = getFrequencies(filteredData, 'country', true, 5);
+                lines.push("[상위 5개 장르]", ...topGenres.map(([g, c], i) => `${i + 1}. ${g}: ${c}건`), "");
+                lines.push("[상위 5개 제작 국가]", ...topCountries.map(([ct, c], i) => `${i + 1}. ${ct}: ${c}건`));
+            } else {
+                const col1 = document.getElementById('uniChart1Col').value || headers[0];
+                const topItems = getFrequencies(filteredData, col1, false, 5);
+                lines.push(`[${col1} 기준 상위 5개 항목]`, ...topItems.map(([k, v], i) => `${i + 1}. ${k}: ${v}건`));
+            }
+
+            downloadBlob(lines.join('\n'), 'data_analysis_report.txt', 'text/plain;charset=utf-8;');
+            showToast("📄 분석 요약 리포트(TXT)가 저장되었습니다.");
+        }
+
+        function exportFilteredCSV() {
+            if (filteredData.length === 0) {
+                showToast("⚠️ 저장할 데이터가 없습니다.");
+                return;
+            }
+            const exportHeaders = appMode === 'netflix'
+                ? ['show_id', 'type', 'title', 'director', 'cast', 'country', 'date_added', 'release_year', 'rating', 'duration', 'listed_in', 'description']
+                : headers;
+
+            const csvRows = [exportHeaders.map(h => `"${String(h).replace(/"/g, '""')}"`).join(',')];
+            filteredData.forEach(item => {
+                const row = exportHeaders.map(h => `"${String(item[h] ?? '').replace(/"/g, '""')}"`);
+                csvRows.push(row.join(','));
+            });
+
+            downloadBlob('\uFEFF' + csvRows.join('\n'), 'filtered_data_export.csv', 'text/csv;charset=utf-8;');
+            showToast(`📥 현재 표 데이터 ${filteredData.length.toLocaleString()}건이 CSV로 저장되었습니다.`);
+        }
+
+        function downloadBlob(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        /* ==========================================================================
+           [8. 유틸리티]
+           ========================================================================== */
+        function switchTab(tabName, btnEl) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            btnEl.classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
